@@ -38,7 +38,7 @@ main {
 @media (max-width: 768px) {
   main {
     width: calc(100vw - 24px);
-    /* height: calc(100vh - 48px); */
+    height: 100%;
     margin: 12px;
   }
 
@@ -129,7 +129,7 @@ main {
     width: 100%;
 }
 
-.settInpBtns {
+button {
     display: flex;
     flex-direction: row;
     justify-content: space-around;
@@ -149,7 +149,7 @@ button {
     cursor: pointer;
 }
 
-.settInpBtns button:hover { background: #1d305f; }
+button:hover { background: #1d305f; }
 
 input[type='range'] {
     -webkit-appearance: none !important;
