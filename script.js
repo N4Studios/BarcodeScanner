@@ -8,12 +8,12 @@ const status = document.getElementById("status");
 
 const zoomSlider = document.getElementById("zoomSlider");
 const zoomValue = document.getElementById("zoomValue");
+const copyButton = document.getElementById("copyButton");
 
 const reader = new BrowserMultiFormatReader();
 
 let lastBarcode = "";
 let lastScanTime = 0;
-
 let videoTrack = null;
 
 // Start scanner
@@ -37,30 +37,32 @@ async function startScanner() {
                 lastBarcode = barcode;
                 lastScanTime = now;
 
+                // Enable copy button
+                copyButton.disabled = false;
+
+                // Automatic clipboard copy
                 try {
                     await navigator.clipboard.writeText(barcode);
                     status.textContent = "Copied: " + barcode;
                 } catch (error) {
-                    status.textContent = "Clipboard error";
+                    status.textContent = "Clipboard error: " + barcode;
                 }
             }
         );
 
         status.textContent = "Camera active";
 
-        // Get active camera track
         videoTrack = video.srcObject.getVideoTracks()[0];
 
-        // Configure zoom
         setupZoom();
 
     } catch (error) {
-        status.textContent = "Camera error: " + error.message;
+        status.textContent = "Camera error";
         console.error(error);
     }
 }
 
-// Configure zoom slider
+// Configure zoom
 function setupZoom() {
     const capabilities = videoTrack.getCapabilities();
 
@@ -83,7 +85,7 @@ function setupZoom() {
         Number(zoomSlider.value).toFixed(1) + "x";
 }
 
-// Apply zoom when slider moves
+// Apply zoom
 zoomSlider.addEventListener("input", async () => {
     const zoom = Number(zoomSlider.value);
 
@@ -100,5 +102,17 @@ zoomSlider.addEventListener("input", async () => {
     }
 });
 
-// Start
+// Manual copy button
+copyButton.addEventListener("click", async () => {
+    if (!lastBarcode) return;
+
+    try {
+        await navigator.clipboard.writeText(lastBarcode);
+        status.textContent = "Copied: " + lastBarcode;
+    } catch (error) {
+        status.textContent = "Clipboard error: " + error.message;
+    }
+});
+
+// Start scanner
 startScanner();
