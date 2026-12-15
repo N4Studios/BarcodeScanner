@@ -3,6 +3,7 @@ import {
     BrowserMultiFormatReader
 } from "https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/+esm";
 
+// HTML elements
 const video = document.getElementById("video");
 const status = document.getElementById("status");
 
@@ -11,53 +12,61 @@ const zoomValue = document.getElementById("zoomValue");
 const copyButton = document.getElementById("copyButton");
 const entries = document.getElementById("entries");
 
+// Barcode reader
 const reader = new BrowserMultiFormatReader();
 
+// Variables
 let lastBarcode = "";
 let lastScanTime = 0;
 let videoTrack = null;
 
-// Start scanner
+
+// START SCANNER
 async function startScanner() {
     try {
         await reader.decodeFromVideoDevice(
             undefined,
             video,
             async (scan, error) => {
+
                 if (!scan) return;
 
                 const barcode = scan.getText();
                 const now = Date.now();
 
-                // Avoid copying the same barcode repeatedly
+                // Prevent duplicate scans
                 if (
                     barcode === lastBarcode &&
                     now - lastScanTime < 1500
                 ) return;
 
+                // Save barcode
                 lastBarcode = barcode;
                 lastScanTime = now;
 
                 // Enable copy button
                 copyButton.disabled = false;
 
-                // Automatic clipboard copy
+                // Automatically copy barcode
                 try {
-                    await navigator.clipboard.writeText(barcode);
-                    status.textContent = "Copied: " + barcode;
+                    await navigator.clipboard.writeText(lastBarcode);
+                    status.textContent = "Copied: " + lastBarcode;
+
                 } catch (error) {
                     status.textContent = "Clipboard error: " + error.message;
                 }
 
-                // Add barcode to history
-                addEntry(barcode);
+                // Add to history
+                addEntry(lastBarcode);
             }
         );
 
         status.textContent = "Camera active";
 
+        // Get camera track
         videoTrack = video.srcObject.getVideoTracks()[0];
 
+        // Configure zoom
         setupZoom();
 
     } catch (error) {
@@ -66,20 +75,25 @@ async function startScanner() {
     }
 }
 
-// Configure zoom
+
+// CONFIGURE ZOOM
 function setupZoom() {
+
     const capabilities = videoTrack.getCapabilities();
 
+    // Check zoom support
     if (!capabilities.zoom) {
         zoomSlider.disabled = true;
         zoomValue.textContent = "Unsupported";
         return;
     }
 
+    // Set slider limits
     zoomSlider.min = capabilities.zoom.min;
     zoomSlider.max = capabilities.zoom.max;
     zoomSlider.step = capabilities.zoom.step || 0.1;
 
+    // Set starting zoom
     zoomSlider.value =
         videoTrack.getSettings().zoom || capabilities.zoom.min;
 
@@ -89,8 +103,12 @@ function setupZoom() {
         Number(zoomSlider.value).toFixed(1) + "x";
 }
 
-// Apply zoom
+
+// APPLY ZOOM
 zoomSlider.addEventListener("input", async () => {
+
+    if (!videoTrack) return;
+
     const zoom = Number(zoomSlider.value);
 
     try {
@@ -106,29 +124,36 @@ zoomSlider.addEventListener("input", async () => {
     }
 });
 
-// Manual copy button
+
+// MANUAL COPY BUTTON
 copyButton.addEventListener("click", async () => {
+
     if (!lastBarcode) return;
 
     try {
         await navigator.clipboard.writeText(lastBarcode);
+
         status.textContent = "Copied: " + lastBarcode;
+
     } catch (error) {
         status.textContent = "Clipboard error: " + error.message;
     }
 });
 
-// Add barcode to history
-function addEntry(bc) {
+
+// ADD SCAN HISTORY
+function addEntry(barcode) {
+
     const currentTime = new Date();
 
     const entry = document.createElement("li");
 
     entry.textContent =
-        `${currentTime.toLocaleString()} -> ${bc}`;
+        `${currentTime.toLocaleString()} -> ${barcode}`;
 
     entries.appendChild(entry);
 }
 
-// Start scanner
+
+// START
 startScanner();
