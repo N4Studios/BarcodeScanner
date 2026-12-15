@@ -41,7 +41,7 @@ async function startScanner() {
                     await navigator.clipboard.writeText(barcode);
                     status.textContent = "Copied: " + barcode;
                 } catch (error) {
-                    status.textContent = "Clipboard error: " + error.message;
+                    status.textContent = "Clipboard error";
                 }
             }
         );
