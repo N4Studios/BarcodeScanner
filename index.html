@@ -22,13 +22,27 @@
 
         <h2>Barcode Scanner</h2>
 
+        <!-- CAMERA FEED -->
         <div class="scanner">
             <video id="video" autoplay muted playsinline></video>
             <canvas id="overlay"></canvas>
         </div>
 
+        <!-- CAMERA SELECTOR -->
+        <div class="camera-container">
+
+            <label for="cameraSelect">Camera:</label>
+
+            <select id="cameraSelect" disabled>
+                <option value="">Loading cameras...</option>
+            </select>
+
+        </div>
+
+        <!-- STATUS -->
         <p id="status">Starting camera...</p>
 
+        <!-- ZOOM -->
         <div class="zoom-container">
 
             <label for="zoomSlider">Zoom:</label>
@@ -47,10 +61,12 @@
 
         </div>
 
+        <!-- COPY -->
         <button id="copyButton" disabled>
             Copy Barcode
         </button>
 
+        <!-- HISTORY -->
         <div class="history-container">
 
             <h3>Scan History</h3>

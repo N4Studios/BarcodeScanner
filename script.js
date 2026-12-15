@@ -9,7 +9,9 @@ import {
 } from "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/+esm";
 
 
+// ========================================
 // HTML ELEMENTS
+// ========================================
 
 const video = document.getElementById("video");
 const canvas = document.getElementById("overlay");
@@ -20,9 +22,12 @@ const zoomSlider = document.getElementById("zoomSlider");
 const zoomValue = document.getElementById("zoomValue");
 const copyButton = document.getElementById("copyButton");
 const entries = document.getElementById("entries");
+const cameraSelect = document.getElementById("cameraSelect");
 
 
+// ========================================
 // ZXING CONFIGURATION
+// ========================================
 
 const hints = new Map();
 
@@ -48,15 +53,24 @@ hints.set(DecodeHintType.POSSIBLE_FORMATS, [
 const reader = new BrowserMultiFormatReader(hints);
 
 
+// ========================================
 // VARIABLES
+// ========================================
 
 let lastBarcode = "";
 let lastScanTime = 0;
+
 let videoTrack = null;
 let audioContext = null;
+let controls = null;
+
+let currentCameraId = null;
+let isSwitchingCamera = false;
 
 
+// ========================================
 // SCAN SOUND
+// ========================================
 
 function playScanSound() {
 
@@ -99,20 +113,51 @@ function playScanSound() {
         console.warn("Audio error:", error);
 
     }
+
 }
 
 
+// ========================================
 // START SCANNER
+// ========================================
 
-async function startScanner() {
+async function startScanner(cameraId = undefined) {
+
+    if (isSwitchingCamera) return;
+
+    isSwitchingCamera = true;
 
     try {
 
-        status.textContent = "Requesting camera...";
+        status.textContent = "Starting camera...";
 
-        // Let ZXing select the default camera
-        await reader.decodeFromVideoDevice(
-            undefined,
+        // Stop previous scanner
+        if (controls) {
+            controls.stop();
+            controls = null;
+        }
+
+        // Stop previous video stream
+        if (video.srcObject) {
+
+            video.srcObject.getTracks().forEach(track => {
+                track.stop();
+            });
+
+            video.srcObject = null;
+        }
+
+        videoTrack = null;
+
+        zoomSlider.disabled = true;
+        zoomValue.textContent = "Loading...";
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+
+        // Start selected camera
+        controls = await reader.decodeFromVideoDevice(
+            cameraId,
             video,
             async (scan, error) => {
 
@@ -120,16 +165,18 @@ async function startScanner() {
                     return;
                 }
 
-                // Canvas dimensions
+                // Match canvas to camera resolution
                 if (
                     canvas.width !== video.videoWidth ||
                     canvas.height !== video.videoHeight
                 ) {
+
                     canvas.width = video.videoWidth;
                     canvas.height = video.videoHeight;
+
                 }
 
-                // Clear previous detection box
+                // Clear detection box
                 ctx.clearRect(
                     0,
                     0,
@@ -140,7 +187,7 @@ async function startScanner() {
                 if (!scan) return;
 
 
-                // BARCODE DETECTION
+                // BARCODE DATA
 
                 const barcode = scan.getText();
                 const now = Date.now();
@@ -172,10 +219,11 @@ async function startScanner() {
                         maxX - minX + padding * 2,
                         maxY - minY + padding * 2
                     );
+
                 }
 
 
-                // PREVENT DUPLICATE SCANS
+                // PREVENT DUPLICATES
 
                 if (
                     barcode === lastBarcode &&
@@ -188,12 +236,12 @@ async function startScanner() {
                 lastScanTime = now;
 
 
-                // PLAY BEEP
+                // PLAY SOUND
 
                 playScanSound();
 
 
-                // ENABLE COPY BUTTON
+                // ENABLE COPY
 
                 copyButton.disabled = false;
 
@@ -215,7 +263,7 @@ async function startScanner() {
                 }
 
 
-                // ADD HISTORY
+                // HISTORY
 
                 addEntry(barcode);
 
@@ -229,13 +277,21 @@ async function startScanner() {
         );
 
 
-        // GET CAMERA TRACK
+        // GET VIDEO TRACK
 
         videoTrack = video.srcObject?.getVideoTracks()[0];
 
         if (!videoTrack) {
             throw new Error("Camera stream was not created.");
         }
+
+        currentCameraId =
+            videoTrack.getSettings().deviceId || cameraId || null;
+
+
+        // UPDATE CAMERA LIST
+
+        await loadCameras();
 
 
         // CONFIGURE ZOOM
@@ -251,11 +307,104 @@ async function startScanner() {
 
         console.error("[ZXING] Startup error:", error);
 
+    } finally {
+
+        isSwitchingCamera = false;
+
     }
+
 }
 
 
+// ========================================
+// CAMERA LIST
+// ========================================
+
+async function loadCameras() {
+
+    try {
+
+        const devices =
+            await BrowserMultiFormatReader.listVideoInputDevices();
+
+        const previousSelection = currentCameraId;
+
+        cameraSelect.innerHTML = "";
+
+        if (devices.length === 0) {
+
+            cameraSelect.innerHTML =
+                '<option value="">No cameras found</option>';
+
+            cameraSelect.disabled = true;
+
+            return;
+        }
+
+
+        devices.forEach((device, index) => {
+
+            const option = document.createElement("option");
+
+            option.value = device.deviceId;
+
+            option.textContent =
+                device.label || `Camera ${index + 1}`;
+
+            cameraSelect.appendChild(option);
+
+        });
+
+
+        // Select active camera
+
+        if (
+            previousSelection &&
+            devices.some(device => device.deviceId === previousSelection)
+        ) {
+
+            cameraSelect.value = previousSelection;
+
+        } else {
+
+            cameraSelect.value = devices[0].deviceId;
+
+        }
+
+        cameraSelect.disabled = devices.length <= 1;
+
+    } catch (error) {
+
+        console.error("Camera list error:", error);
+
+        cameraSelect.innerHTML =
+            '<option value="">Unable to load cameras</option>';
+
+    }
+
+}
+
+
+// ========================================
+// SWITCH CAMERA
+// ========================================
+
+cameraSelect.addEventListener("change", async () => {
+
+    const selectedCamera = cameraSelect.value;
+
+    if (!selectedCamera || selectedCamera === currentCameraId) {
+        return;
+    }
+
+    await startScanner(selectedCamera);
+
+});
+
+
+// ========================================
 // CONFIGURE ZOOM
+// ========================================
 
 function setupZoom() {
 
@@ -271,14 +420,17 @@ function setupZoom() {
         return;
     }
 
+
     zoomSlider.min = capabilities.zoom.min;
     zoomSlider.max = capabilities.zoom.max;
 
-    // Less-sensitive zoom
     zoomSlider.step = Math.max(
         capabilities.zoom.step || 0.1,
         0.5
     );
+
+
+    // Current zoom
 
     zoomSlider.value =
         videoTrack.getSettings().zoom ?? capabilities.zoom.min;
@@ -287,10 +439,13 @@ function setupZoom() {
 
     zoomValue.textContent =
         Number(zoomSlider.value).toFixed(1) + "x";
+
 }
 
 
+// ========================================
 // APPLY ZOOM
+// ========================================
 
 zoomSlider.addEventListener("input", async () => {
 
@@ -317,7 +472,9 @@ zoomSlider.addEventListener("input", async () => {
 });
 
 
+// ========================================
 // MANUAL COPY
+// ========================================
 
 copyButton.addEventListener("click", async () => {
 
@@ -338,7 +495,9 @@ copyButton.addEventListener("click", async () => {
 });
 
 
+// ========================================
 // ADD HISTORY
+// ========================================
 
 function addEntry(barcode) {
 
@@ -352,6 +511,24 @@ function addEntry(barcode) {
 }
 
 
-// START
+// ========================================
+// INITIALIZE
+// ========================================
 
-startScanner();
+async function initialize() {
+
+    try {
+
+        status.textContent = "Requesting camera permission...";
+
+        await startScanner();
+
+    } catch (error) {
+
+        console.error(error);
+
+    }
+
+}
+
+initialize();
