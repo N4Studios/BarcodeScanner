@@ -172,4 +172,5 @@ input[type='range']::-webkit-slider-thumb {
 
 video {
     width: 100%;
+    border-radius: 25px;
 }
