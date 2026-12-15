@@ -9,6 +9,7 @@ const status = document.getElementById("status");
 const zoomSlider = document.getElementById("zoomSlider");
 const zoomValue = document.getElementById("zoomValue");
 const copyButton = document.getElementById("copyButton");
+const entries = document.getElementById("entries");
 
 const reader = new BrowserMultiFormatReader();
 
@@ -44,11 +45,12 @@ async function startScanner() {
                 try {
                     await navigator.clipboard.writeText(barcode);
                     status.textContent = "Copied: " + barcode;
-                    addEntry(barcode);
                 } catch (error) {
-                    status.textContent = "Clipboard error: " + barcode;
-                    addEntry(barcode);
+                    status.textContent = "Clipboard error: " + error.message;
                 }
+
+                // Add barcode to history
+                addEntry(barcode);
             }
         );
 
@@ -59,7 +61,7 @@ async function startScanner() {
         setupZoom();
 
     } catch (error) {
-        status.textContent = "Camera error";
+        status.textContent = "Camera error: " + error.message;
         console.error(error);
     }
 }
@@ -111,16 +113,21 @@ copyButton.addEventListener("click", async () => {
     try {
         await navigator.clipboard.writeText(lastBarcode);
         status.textContent = "Copied: " + lastBarcode;
-        addEntry(lastBarcode);
     } catch (error) {
         status.textContent = "Clipboard error: " + error.message;
-        addEntry(lastBarcode);
     }
 });
 
+// Add barcode to history
 function addEntry(bc) {
     const currentTime = new Date();
-    $("#entries").append(f`<li>${currentTime} -> ${bc}</li>`);
+
+    const entry = document.createElement("li");
+
+    entry.textContent =
+        `${currentTime.toLocaleString()} -> ${bc}`;
+
+    entries.appendChild(entry);
 }
 
 // Start scanner
