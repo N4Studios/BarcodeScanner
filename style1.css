@@ -38,7 +38,7 @@ main {
 @media (max-width: 768px) {
   main {
     width: calc(100vw - 24px);
-    height: calc(100vh - 48px);
+    /* height: calc(100vh - 48px); */
     margin: 12px;
   }
 
