@@ -132,15 +132,15 @@ main {
     width: 100%;
 }
 
-button {
+/* button {
     display: flex;
     flex-direction: row;
     justify-content: space-around;
     width: 100%;
-}
+} */
 
 button {
-    width: 200px;
+    /* width: 200px; */
     gap: 10%;
     border: 0;
     border-radius: 8px;

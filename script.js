@@ -44,8 +44,10 @@ async function startScanner() {
                 try {
                     await navigator.clipboard.writeText(barcode);
                     status.textContent = "Copied: " + barcode;
+                    addEntry(barcode);
                 } catch (error) {
                     status.textContent = "Clipboard error: " + barcode;
+                    addEntry(barcode);
                 }
             }
         );
@@ -109,10 +111,17 @@ copyButton.addEventListener("click", async () => {
     try {
         await navigator.clipboard.writeText(lastBarcode);
         status.textContent = "Copied: " + lastBarcode;
+        addEntry(barcode);
     } catch (error) {
         status.textContent = "Clipboard error: " + error.message;
+        addEntry(barcode);
     }
 });
+
+function addEntry(bc) {
+    const currentTime = new Date();
+    $("#entries").append(f`<li>${currentTime} -> ${bc}</li>`);
+}
 
 // Start scanner
 startScanner();
