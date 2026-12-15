@@ -12,6 +12,12 @@ const zoomValue = document.getElementById("zoomValue");
 const copyButton = document.getElementById("copyButton");
 const entries = document.getElementById("entries");
 
+// Check HTML elements
+if (!video || !status || !zoomSlider ||
+    !zoomValue || !copyButton || !entries) {
+    throw new Error("One or more HTML elements are missing.");
+}
+
 // Barcode reader
 const reader = new BrowserMultiFormatReader();
 
@@ -61,13 +67,13 @@ async function startScanner() {
             }
         );
 
-        status.textContent = "Camera active";
-
         // Get camera track
         videoTrack = video.srcObject.getVideoTracks()[0];
 
         // Configure zoom
         setupZoom();
+
+        status.textContent = "Camera active";
 
     } catch (error) {
         status.textContent = "Camera error: " + error.message;
@@ -95,7 +101,7 @@ function setupZoom() {
 
     // Set starting zoom
     zoomSlider.value =
-        videoTrack.getSettings().zoom || capabilities.zoom.min;
+        videoTrack.getSettings().zoom ?? capabilities.zoom.min;
 
     zoomSlider.disabled = false;
 
