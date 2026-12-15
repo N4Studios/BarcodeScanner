@@ -1,16 +1,20 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+
+    <meta name="theme-color" content="#090e1c">
 
     <title>Barcode Scanner</title>
 
     <link rel="stylesheet" href="style1.css">
 </head>
 
-<body id="body">
+<body>
 
     <div id="background"></div>
 
@@ -25,8 +29,8 @@
 
         <p id="status">Starting camera...</p>
 
-        <div class="zoom-container">
-            <label for="zoomSlider">Zoom:</label>
+        <section class="zoom-container">
+            <label for="zoomSlider">Zoom</label>
 
             <input
                 type="range"
@@ -39,21 +43,19 @@
             >
 
             <span id="zoomValue">Unsupported</span>
-        </div>
-
-        <br>
+        </section>
 
         <button id="copyButton" disabled>
             Copy Barcode
         </button>
 
-        <br>
+        <section class="history-container">
 
-        <hr width="100%">
+            <h3>Scan History</h3>
 
-        <h3>Scan History</h3>
+            <ul id="entries"></ul>
 
-        <ul id="entries"></ul>
+        </section>
 
     </main>
 
