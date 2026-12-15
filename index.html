@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
-          content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+          content="width=device-width, initial-scale=1, viewport-fit=cover">
 
     <meta name="theme-color" content="#090e1c">
 
@@ -29,8 +29,9 @@
 
         <p id="status">Starting camera...</p>
 
-        <section class="zoom-container">
-            <label for="zoomSlider">Zoom</label>
+        <div class="zoom-container">
+
+            <label for="zoomSlider">Zoom:</label>
 
             <input
                 type="range"
@@ -43,19 +44,20 @@
             >
 
             <span id="zoomValue">Unsupported</span>
-        </section>
+
+        </div>
 
         <button id="copyButton" disabled>
             Copy Barcode
         </button>
 
-        <section class="history-container">
+        <div class="history-container">
 
             <h3>Scan History</h3>
 
             <ul id="entries"></ul>
 
-        </section>
+        </div>
 
     </main>
 

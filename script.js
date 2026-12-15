@@ -9,7 +9,7 @@ import {
 } from "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/+esm";
 
 
-// ELEMENTS
+// HTML ELEMENTS
 
 const video = document.getElementById("video");
 const canvas = document.getElementById("overlay");
@@ -22,7 +22,7 @@ const copyButton = document.getElementById("copyButton");
 const entries = document.getElementById("entries");
 
 
-// ZXING SETTINGS
+// ZXING CONFIGURATION
 
 const hints = new Map();
 
@@ -53,33 +53,66 @@ const reader = new BrowserMultiFormatReader(hints);
 let lastBarcode = "";
 let lastScanTime = 0;
 let videoTrack = null;
+let audioContext = null;
 
 
-// CAMERA
+// SCAN SOUND
+
+function playScanSound() {
+
+    try {
+
+        if (!audioContext) {
+            audioContext = new (
+                window.AudioContext ||
+                window.webkitAudioContext
+            )();
+        }
+
+        if (audioContext.state === "suspended") {
+            audioContext.resume();
+        }
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = 1200;
+
+        const now = audioContext.currentTime;
+
+        gain.gain.setValueAtTime(0.2, now);
+
+        gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            now + 0.15
+        );
+
+        oscillator.start(now);
+        oscillator.stop(now + 0.15);
+
+    } catch (error) {
+
+        console.warn("Audio error:", error);
+
+    }
+}
+
+
+// START SCANNER
 
 async function startScanner() {
 
     try {
 
-        status.textContent = "Finding camera...";
+        status.textContent = "Requesting camera...";
 
-        const devices =
-            await BrowserMultiFormatReader.listVideoInputDevices();
-
-        if (!devices.length) {
-            throw new Error("No camera found.");
-        }
-
-        // Prefer a rear camera when available
-        const camera =
-            devices.find(device =>
-                /back|rear|environment/i.test(device.label)
-            ) || devices[devices.length - 1];
-
-        status.textContent = "Starting camera...";
-
+        // Let ZXing select the default camera
         await reader.decodeFromVideoDevice(
-            camera.deviceId,
+            undefined,
             video,
             async (scan, error) => {
 
@@ -96,19 +129,26 @@ async function startScanner() {
                     canvas.height = video.videoHeight;
                 }
 
+                // Clear previous detection box
                 ctx.clearRect(
-                    0, 0,
+                    0,
+                    0,
                     canvas.width,
                     canvas.height
                 );
 
                 if (!scan) return;
 
+
+                // BARCODE DETECTION
+
                 const barcode = scan.getText();
                 const now = Date.now();
 
-                // Detection box
                 const points = scan.getResultPoints();
+
+
+                // DRAW DETECTION BOX
 
                 if (points && points.length > 0) {
 
@@ -117,6 +157,7 @@ async function startScanner() {
 
                     const minX = Math.min(...xs);
                     const maxX = Math.max(...xs);
+
                     const minY = Math.min(...ys);
                     const maxY = Math.max(...ys);
 
@@ -133,7 +174,9 @@ async function startScanner() {
                     );
                 }
 
-                // Duplicate prevention
+
+                // PREVENT DUPLICATE SCANS
+
                 if (
                     barcode === lastBarcode &&
                     now - lastScanTime < 1500
@@ -144,9 +187,19 @@ async function startScanner() {
                 lastBarcode = barcode;
                 lastScanTime = now;
 
+
+                // PLAY BEEP
+
+                playScanSound();
+
+
+                // ENABLE COPY BUTTON
+
                 copyButton.disabled = false;
 
-                // Automatic copy
+
+                // AUTOMATIC COPY
+
                 try {
 
                     await navigator.clipboard.writeText(barcode);
@@ -158,33 +211,55 @@ async function startScanner() {
                     status.textContent = "Detected: " + barcode;
 
                     console.warn("Clipboard error:", error);
+
                 }
+
+
+                // ADD HISTORY
 
                 addEntry(barcode);
 
+
+                // DEBUG
+
                 console.log("[ZXING] Detected:", barcode);
                 console.log("[ZXING] Format:", scan.getBarcodeFormat());
+
             }
         );
 
-        videoTrack = video.srcObject.getVideoTracks()[0];
+
+        // GET CAMERA TRACK
+
+        videoTrack = video.srcObject?.getVideoTracks()[0];
+
+        if (!videoTrack) {
+            throw new Error("Camera stream was not created.");
+        }
+
+
+        // CONFIGURE ZOOM
 
         setupZoom();
 
         status.textContent = "Camera active";
 
+
     } catch (error) {
 
         status.textContent = "Camera error: " + error.message;
 
-        console.error(error);
+        console.error("[ZXING] Startup error:", error);
+
     }
 }
 
 
-// ZOOM
+// CONFIGURE ZOOM
 
 function setupZoom() {
+
+    if (!videoTrack) return;
 
     const capabilities = videoTrack.getCapabilities();
 
@@ -199,6 +274,7 @@ function setupZoom() {
     zoomSlider.min = capabilities.zoom.min;
     zoomSlider.max = capabilities.zoom.max;
 
+    // Less-sensitive zoom
     zoomSlider.step = Math.max(
         capabilities.zoom.step || 0.1,
         0.5
@@ -225,7 +301,7 @@ zoomSlider.addEventListener("input", async () => {
     try {
 
         await videoTrack.applyConstraints({
-            advanced: [{ zoom }]
+            advanced: [{ zoom: zoom }]
         });
 
         zoomValue.textContent = zoom.toFixed(1) + "x";
@@ -235,7 +311,9 @@ zoomSlider.addEventListener("input", async () => {
         console.error("Zoom error:", error);
 
         zoomValue.textContent = "Zoom error";
+
     }
+
 });
 
 
@@ -254,11 +332,13 @@ copyButton.addEventListener("click", async () => {
     } catch (error) {
 
         status.textContent = "Clipboard error: " + error.message;
+
     }
+
 });
 
 
-// HISTORY
+// ADD HISTORY
 
 function addEntry(barcode) {
 
@@ -268,6 +348,7 @@ function addEntry(barcode) {
         `${new Date().toLocaleTimeString()} → ${barcode}`;
 
     entries.prepend(entry);
+
 }
 
 
