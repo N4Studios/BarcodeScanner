@@ -32,6 +32,9 @@ main {
     border: 2px solid #37c8d3;
     border-radius: 25px;
     background-color: #090e1c;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 }
 
 /* IF the screen width is 768px or less (mobile/tablet), apply these overrides */
