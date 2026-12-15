@@ -136,7 +136,7 @@ main {
     width: 100%;
 }
 
-.settInpBtns button {
+button {
     width: 200px;
     gap: 10%;
     border: 0;
