@@ -111,10 +111,10 @@ copyButton.addEventListener("click", async () => {
     try {
         await navigator.clipboard.writeText(lastBarcode);
         status.textContent = "Copied: " + lastBarcode;
-        addEntry(barcode);
+        addEntry(lastBarcode);
     } catch (error) {
         status.textContent = "Clipboard error: " + error.message;
-        addEntry(barcode);
+        addEntry(lastBarcode);
     }
 });
 
